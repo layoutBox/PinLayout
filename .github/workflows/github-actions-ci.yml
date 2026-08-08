@@ -4,9 +4,9 @@ on: [push, pull_request]
 env:
   XCODE_VERSION: "16.4.0"
   IOS_SIMULATOR_DEVICE: "iPhone 16"
-  IOS_SIMULATOR_OS: "18.4"
+  IOS_SIMULATOR_OS: "26.2"
   TVOS_SIMULATOR_DEVICE: "Apple TV 4K (3rd generation)"
-  TVOS_SIMULATOR_OS: "18.4"
+  TVOS_SIMULATOR_OS: "26.2"
 
 jobs:
   CI:
@@ -69,23 +69,55 @@ jobs:
             -destination "platform=iOS Simulator,name=${{ env.IOS_SIMULATOR_DEVICE }},OS=${{ env.IOS_SIMULATOR_OS }}" \
             | xcpretty
 
-      # - name: tvOS Unit Tests
-      #   run: |
-      #     set -o pipefail && xcodebuild build test \
-      #       -workspace PinLayout.xcworkspace \
-      #       -scheme PinLayout-tvOS \
-      #       -sdk appletvsimulator \
-      #       -destination "platform=tvOS Simulator,name=${{ env.TVOS_SIMULATOR_DEVICE }},OS=${{ env.TVOS_SIMULATOR_OS }}" \
-      #       | xcpretty
+      - name: tvOS Unit Tests
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace PinLayout.xcworkspace \
+            -scheme Pods-PinLayoutTests-tvOS \
+            -sdk appletvsimulator \
+            -destination "platform=tvOS Simulator,name=${{ env.TVOS_SIMULATOR_DEVICE }},OS=${{ env.TVOS_SIMULATOR_OS }}" \
+            -derivedDataPath /tmp/PinLayout-tvOS \
+            | xcpretty
+          xcodebuild build \
+            -workspace PinLayout.xcworkspace \
+            -scheme PinLayout-tvOS \
+            -sdk appletvsimulator \
+            -destination "platform=tvOS Simulator,name=${{ env.TVOS_SIMULATOR_DEVICE }},OS=${{ env.TVOS_SIMULATOR_OS }}" \
+            -derivedDataPath /tmp/PinLayout-tvOS \
+            | xcpretty
+          xcodebuild test \
+            -workspace PinLayout.xcworkspace \
+            -scheme PinLayout-tvOS \
+            -sdk appletvsimulator \
+            -destination "platform=tvOS Simulator,name=${{ env.TVOS_SIMULATOR_DEVICE }},OS=${{ env.TVOS_SIMULATOR_OS }}" \
+            -derivedDataPath /tmp/PinLayout-tvOS \
+            | xcpretty
       
-      # - name: macOS Unit Tests
-      #   run: |
-      #     set -o pipefail && xcodebuild test \
-      #       -workspace PinLayout.xcworkspace \
-      #       -scheme PinLayout-macOS \
-      #       -sdk macosx \
-      #       -destination "platform=macOS,name=Any Mac" \
-      #       | xcpretty
+      - name: macOS Unit Tests
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace PinLayout.xcworkspace \
+            -scheme Pods-PinLayoutTests-macOS \
+            -sdk macosx \
+            -destination "platform=macOS,arch=$(uname -m)" \
+            -derivedDataPath /tmp/PinLayout-macOS \
+            | xcpretty
+          xcodebuild build \
+            -workspace PinLayout.xcworkspace \
+            -scheme PinLayout-macOS \
+            -sdk macosx \
+            -destination "platform=macOS,arch=$(uname -m)" \
+            -derivedDataPath /tmp/PinLayout-macOS \
+            | xcpretty
+          xcodebuild test \
+            -workspace PinLayout.xcworkspace \
+            -scheme PinLayout-macOS \
+            -sdk macosx \
+            -destination "platform=macOS,arch=$(uname -m)" \
+            -derivedDataPath /tmp/PinLayout-macOS \
+            | xcpretty
 
       - name: Test CocoaPods Integration
         run: |
@@ -100,43 +132,43 @@ jobs:
             | xcpretty
           cd ../../..
 
-      # - name: Test CocoaPods macOS Integration
-      #   run: |
-      #     cd TestProjects/cocoapods/macos
-      #     pod install
-      #     set -o pipefail && xcodebuild build \
-      #       -workspace PinLayout-macOS.xcworkspace \
-      #       -scheme PinLayout-macOS \
-      #       -sdk macosx \
-      #       | xcpretty
-      #     cd ../../..
+      - name: Test CocoaPods macOS Integration
+        run: |
+          cd TestProjects/cocoapods/macos
+          pod install
+          set -o pipefail && xcodebuild build \
+            -workspace PinLayout-macOS.xcworkspace \
+            -scheme PinLayout-macOS \
+            -sdk macosx \
+            | xcpretty
+          cd ../../..
       
-      # - name: Test CocoaPods tvOS Integration
-      #   run: |
-      #     cd TestProjects/cocoapods/tvos
-      #     pod install
-      #     set -o pipefail && xcodebuild build \
-      #       -workspace PinLayout-tvOS.xcworkspace \
-      #       -scheme PinLayout-tvOS \
-      #       -sdk appletvsimulator \
-      #       -destination "platform=tvOS Simulator,name=${{ env.TVOS_SIMULATOR_DEVICE }},OS=${{ env.TVOS_SIMULATOR_OS }}" \
-      #       | xcpretty
-      #     cd ../../..
+      - name: Test CocoaPods tvOS Integration
+        run: |
+          cd TestProjects/cocoapods/tvos
+          pod install
+          set -o pipefail && xcodebuild build \
+            -workspace PinLayout-tvOS.xcworkspace \
+            -scheme PinLayout-tvOS \
+            -sdk appletvsimulator \
+            -destination "platform=tvOS Simulator,name=${{ env.TVOS_SIMULATOR_DEVICE }},OS=${{ env.TVOS_SIMULATOR_OS }}" \
+            | xcpretty
+          cd ../../..
 
-      # - name: Test Carthage Integration
-      #   run: |
-      #     cd TestProjects/carthage/ios
-      #     rm Cartfile
-      #     echo "git \"file:///$GITHUB_WORKSPACE\"" > Cartfile
-      #     carthage update --use-ssh --platform iOS --use-xcframeworks
-      #     set -o pipefail && xcodebuild build \
-      #       -project PinLayout-Carthage-iOS.xcodeproj \
-      #       -scheme PinLayout-Carthage-iOS \
-      #       -sdk iphonesimulator \
-      #       -destination "platform=iOS Simulator,name=${{ env.IOS_SIMULATOR_DEVICE }},OS=${{ env.IOS_SIMULATOR_OS }}" \
-      #       | xcpretty
-      #     rm Cartfile.resolved
-      #     cd ../../..
+      - name: Test Carthage Integration
+        run: |
+          cd TestProjects/carthage/ios
+          rm Cartfile
+          echo "git \"file:///$GITHUB_WORKSPACE\" \"$GITHUB_SHA\"" > Cartfile
+          carthage update --use-ssh --platform iOS --use-xcframeworks
+          set -o pipefail && xcodebuild build \
+            -project PinLayout-Carthage-iOS.xcodeproj \
+            -scheme PinLayout-Carthage-iOS \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,name=${{ env.IOS_SIMULATOR_DEVICE }},OS=${{ env.IOS_SIMULATOR_OS }}" \
+            | xcpretty
+          rm Cartfile.resolved
+          cd ../../..
 
       - name: Swift Package Manager - iOS Empty project
         run: |
